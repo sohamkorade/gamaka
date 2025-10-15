@@ -224,6 +224,12 @@
   </script>
 
   <script>
+    // extract participant and curve from URL params
+    const params = new URLSearchParams(window.location.search);
+    let PARTICIPANT_ID = params.get('p') || 'unknown';
+    let CURVE_ID = params.get('c') || 'unknown';
+    console.log('Participant:', PARTICIPANT_ID, 'Curve:', CURVE_ID);
+
     const SAMPLE_RATE = 100; // samples per second
     const MIN_FREQ = 130.81;
     const MAX_FREQ = 523.25;
@@ -655,7 +661,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `violin_recording_${Date.now()}.csv`;
+      a.download = `curve_${PARTICIPANT_ID}_${CURVE_ID}_${Date.now()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
