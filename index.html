@@ -11,20 +11,21 @@
 
   <style>
     body {
-      height: 100vh;
+      /* height: 100vh; */
       display: flex;
       align-items: center;
       justify-content: center;
       background: linear-gradient(135deg, #0f172a 0%, #581c87 50%, #0f172a 100%);
       font-family: 'Courier New', monospace;
-      overflow: hidden;
+      /* overflow: hidden; */
       margin: 0;
     }
 
     #canvas {
-      width: 100%;
+      width: 80%;
       max-width: 500px;
-      height: 100vh;
+      align-self: flex-start;
+      /* height: 100vh; */
       object-fit: contain;
       border-radius: 12px;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
@@ -150,8 +151,8 @@
   <!-- Hamburger menu -->
   <button class="hamburger" id="menuToggle">☰</button>
 
-  <div class="container-fluid d-flex justify-content-center align-items-center p-0">
-    <canvas id="canvas" width="300" height="700"></canvas>
+  <div class="container-fluid d-flex align-items-center p-0">
+    <canvas id="canvas" width="300" height="1400"></canvas>
 
     <div class="controls" id="controlsPanel">
 
