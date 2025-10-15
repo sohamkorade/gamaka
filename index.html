@@ -184,6 +184,8 @@
         <label class="ms-3 me-2" style="min-width: auto;" for="zoomSlider">Zoom:</label>
         <input type="range" id="zoomSlider" min="350" max="4200" step="1" value="1400" class="form-range"
           style="width: 80px;">
+        <button id="fitZoomBtn" class="ms-2" style="padding: 5px 10px; font-size: 10px;">Fit</button>
+        <button id="fullScreenBtn" class="ms-2" style="padding: 5px 10px; font-size: 10px;">Full Screen</button>
         <label class="me-2" style="min-width: auto;" for="snapToggle">Snap to Notes:</label>
         <input type="checkbox" id="snapToggle" class="form-check-input">
         <label class="ms-3 me-2" style="min-width: auto;" for="loopToggle">Loop:</label>
@@ -258,6 +260,8 @@
     const snapToggle = document.getElementById('snapToggle');
     const realtimeGraphToggle = document.getElementById('realtimeGraphToggle');
     const zoomSlider = document.getElementById('zoomSlider');
+    const fitZoomBtn = document.getElementById('fitZoomBtn');
+    const fullScreenBtn = document.getElementById('fullScreenBtn');
 
     // Graph canvas
     const padding = 20;
@@ -1067,6 +1071,25 @@
       const zoomValue = parseInt(e.target.value);
       canvas.height = zoomValue;
       draw();
+    });
+
+    fitZoomBtn.addEventListener('click', () => {
+      const zoomValue = window.innerHeight;
+      zoomSlider.value = zoomValue;
+      canvas.height = zoomValue;
+      draw();
+    });
+
+    fullScreenBtn.addEventListener('click', () => {
+      window.requestAnimationFrame(() => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen();
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen();
+          }
+        }
+      });
     });
 
     // Animation loop
