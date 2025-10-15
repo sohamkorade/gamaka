@@ -298,34 +298,49 @@
     let playbackInterval = null;
     let playbackCurrentIndex = 0;
 
-    // Note markers (C major scale from C3 to C5)
-    const notes = [
-      { name: 'C5', freq: 523.25 },
-      { name: 'B4', freq: 493.88 },
-      { name: 'A#4', freq: 466.16 },
-      { name: 'A4', freq: 440.00 },
-      { name: 'G#4', freq: 415.30 },
-      { name: 'G4', freq: 392.00 },
-      { name: 'F#4', freq: 369.99 },
-      { name: 'F4', freq: 349.23 },
-      { name: 'E4', freq: 329.63 },
-      { name: 'D#4', freq: 311.13 },
-      { name: 'D4', freq: 293.66 },
-      { name: 'C#4', freq: 277.18 },
-      { name: 'C4', freq: 261.63 },
-      { name: 'B3', freq: 246.94 },
-      { name: 'A#3', freq: 233.08 },
-      { name: 'A3', freq: 220.00 },
-      { name: 'G#3', freq: 207.65 },
-      { name: 'G3', freq: 196.00 },
-      { name: 'F#3', freq: 185.00 },
-      { name: 'F3', freq: 174.61 },
-      { name: 'E3', freq: 164.81 },
-      { name: 'D#3', freq: 155.56 },
-      { name: 'D3', freq: 146.83 },
-      { name: 'C#3', freq: 138.59 },
-      { name: 'C3', freq: 130.81 },
-    ];
+    function generateNotes(startNote, endNote) {
+      const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+      // Convert note name (e.g. "C#4") → MIDI note number
+      function noteToMidi(note) {
+        const match = note.match(/^([A-G]#?)(-?\d+)$/);
+        if (!match) throw new Error(`Invalid note: ${note}`);
+        const [, name, octaveStr] = match;
+        const octave = parseInt(octaveStr, 10);
+        const index = noteNames.indexOf(name);
+        if (index === -1) throw new Error(`Invalid note name: ${name}`);
+        return 12 * (octave + 1) + index; // MIDI note number formula
+      }
+
+      // Convert MIDI note number → note name + octave
+      function midiToNote(midi) {
+        const name = noteNames[midi % 12];
+        const octave = Math.floor(midi / 12) - 1;
+        return `${name}${octave}`;
+      }
+
+      // Frequency from MIDI note number
+      function midiToFreq(midi) {
+        return +(440 * Math.pow(2, (midi - 69) / 12)).toFixed(2);
+      }
+
+      const startMidi = noteToMidi(startNote);
+      const endMidi = noteToMidi(endNote);
+      const step = startMidi <= endMidi ? 1 : -1;
+
+      const notes = [];
+      for (let midi = startMidi; step > 0 ? midi <= endMidi : midi >= endMidi; midi += step) {
+        notes.push({ name: midiToNote(midi), freq: midiToFreq(midi) });
+      }
+
+      return [notes, midiToFreq(startMidi), midiToFreq(endMidi)];
+    }
+
+    // Note markers 
+    const [notes,
+      MIN_FREQ,
+      MAX_FREQ
+    ] = generateNotes("C2", "C6");
 
     const carnatic_names = [
       'S', 'R1', 'R2', 'G2', 'G3', 'M1', 'M2', 'P', 'D1', 'D2', 'N2', 'N3'
