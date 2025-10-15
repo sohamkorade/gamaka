@@ -11,13 +11,11 @@
 
   <style>
     body {
-      /* height: 100vh; */
       display: flex;
       align-items: center;
       justify-content: center;
       background: linear-gradient(135deg, #0f172a 0%, #581c87 50%, #0f172a 100%);
       font-family: 'Courier New', monospace;
-      /* overflow: hidden; */
       margin: 0;
     }
 
@@ -25,7 +23,6 @@
       width: 80%;
       max-width: 500px;
       align-self: flex-start;
-      /* height: 100vh; */
       object-fit: contain;
       border-radius: 12px;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
@@ -53,7 +50,8 @@
     .controls {
       position: fixed;
       bottom: -100%;
-      left: 0;
+      left: 50%;
+      transform: translateX(-50%);
       width: 100%;
       max-width: 500px;
       height: 300px;
@@ -111,15 +109,8 @@
     }
 
     @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1;
-      }
-
-      50% {
-        opacity: 0.5;
-      }
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
     }
 
     .hamburger {
@@ -133,15 +124,157 @@
       font-size: 24px;
       border-radius: 8px;
       padding: 6px 12px;
+      display: block;
     }
 
     .hamburger:hover {
       background: rgba(255, 255, 255, 0.2);
     }
 
-    .controls {
+    .hamburger.hidden {
+      display: none;
+    }
+
+    /* Experiment UI */
+    .experiment-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      z-index: 2000;
+      pointer-events: none;
+    }
+
+    .experiment-overlay.show {
+      display: block;
+    }
+
+    .experiment-content {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 8px 15px;
+      text-align: center;
+      color: white;
+      pointer-events: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .phrase-display {
+      font-size: 22px;
+      font-weight: bold;
+      color: #ff6b35;
+      margin: 0;
+      letter-spacing: 3px;
+      text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    .raga-name {
+      font-size: 16px;
+      color: #fb923c;
+      margin: 0;
+      text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    .phrase-counter {
+      font-size: 11px;
+      color: #888;
+      margin: 0;
+      text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    .experiment-buttons {
+      position: fixed;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 90%;
+      max-width: 400px;
+      pointer-events: auto;
+    }
+
+    .experiment-buttons button {
+      width: 100%;
+      padding: 12px;
+      font-size: 13px;
+      background: rgba(255, 107, 53, 0.9);
+      backdrop-filter: blur(10px);
+    }
+
+    .experiment-buttons button:hover {
+      background: rgba(255, 133, 85, 0.95);
+    }
+
+    .start-experiment-btn {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      padding: 15px 40px;
+      font-size: 16px;
+      background: #ff6b35;
+      animation: bounce 2s infinite;
+      display: block;
+    }
+
+    .start-experiment-btn.hidden {
+      display: none;
+    }
+
+    #experimentStatus {
+      font-size: 12px;
+      color: #ccc;
+      text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
+      margin: 0;
+    }
+
+    #completionButtons {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      backdrop-filter: blur(15px);
+      border-radius: 12px;
+      padding: 30px;
+      max-width: 400px;
+      width: 90%;
+      pointer-events: auto;
+    }
+
+    #completionButtons h3 {
+      text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
+      margin-bottom: 20px;
+      color: #ff6b35;
+    }
+
+    #completionButtons .experiment-buttons {
+      position: static;
+      transform: none;
+    }
+
+    #completionButtons .experiment-buttons button {
+      background: rgba(255, 107, 53, 0.9);
+      padding: 15px;
+      font-size: 14px;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-10px); }
     }
   </style>
 </head>
@@ -151,11 +284,39 @@
   <!-- Hamburger menu -->
   <button class="hamburger" id="menuToggle">☰</button>
 
+  <!-- Start Experiment Button (shown during free play) -->
+  <button class="start-experiment-btn" id="startExperimentBtn">Start Experiment</button>
+
+  <!-- Experiment Overlay -->
+  <div class="experiment-overlay" id="experimentOverlay">
+    <div class="experiment-content">
+      <div class="raga-name" id="ragaName">KALYANI</div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+        <div class="phrase-display" id="phraseDisplay">PMGRS</div>
+        <div class="phrase-counter" id="phraseCounter">Phrase 1 of 5</div>
+      </div>
+      <div class="status" id="experimentStatus">Touch the screen below to record</div>
+    </div>
+    <div class="experiment-buttons" id="experimentButtons" style="display: none;">
+      <button id="playAgainBtn">▶ Play Again</button>
+      <button id="keepVariationBtn">📝 Keep & Try Variation</button>
+      <button id="retakeBtn">🔄 Retake</button>
+      <button id="keepNextBtn">✓ Keep & Next</button>
+      <button id="backBtn" style="display: none;">← Back</button>
+    </div>
+    <div id="completionButtons" style="display: none;">
+      <h3>Experiment Complete! 🎉</h3>
+      <div class="experiment-buttons">
+        <button id="downloadAllBtn">📦 Download All Recordings</button>
+        <button id="googleFormBtn">📝 Fill Google Form</button>
+      </div>
+    </div>
+  </div>
+
   <div class="container-fluid d-flex align-items-center p-0">
     <canvas id="canvas" width="300" height="1400"></canvas>
 
     <div class="controls" id="controlsPanel">
-
       <div class="mb-2">
         <select id="tonicSelect" class="form-select bg-dark text-white border-secondary">
           <option value="0">Tonic: C</option>
@@ -180,7 +341,6 @@
       </div>
 
       <div class="mb-2 d-flex align-items-center flex-wrap">
-        <!-- slider for zoom -->
         <label class="ms-3 me-2" style="min-width: auto;" for="zoomSlider">Zoom:</label>
         <input type="range" id="zoomSlider" min="350" max="4200" step="1" value="1400" class="form-range"
           style="width: 80px;">
@@ -200,12 +360,6 @@
         <button id="stopBtn" disabled>Stop</button>
       </div>
 
-      <div class="d-flex align-items-center mb-2 d-none">
-        <label for="speedSlider" class="me-2">Speed:</label>
-        <input type="range" id="speedSlider" min="0.25" max="2" step="0.25" value="1" class="form-range me-2">
-        <span id="speedLabel" style="color: white; font-size: 12px;">1x</span>
-      </div>
-
       <div class="d-flex justify-content-between mb-2">
         <button id="downloadBtn" disabled>Download CSV</button>
         <button id="loadBtn">Load CSV</button>
@@ -223,6 +377,9 @@
     </div>
   </div>
 
+  <!-- JSZip library for creating ZIP files -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
   <script>
     // Toggle controls panel
     const toggleBtn = document.getElementById('menuToggle');
@@ -233,14 +390,33 @@
   </script>
 
   <script>
-    // extract participant and curve from URL params
+    // Extract participant from URL params
     const params = new URLSearchParams(window.location.search);
     let PARTICIPANT_ID = params.get('p') || 'unknown';
     let CURVE_ID = params.get('c') || 'unknown';
     console.log('Participant:', PARTICIPANT_ID, 'Curve:', CURVE_ID);
 
-    const SAMPLE_RATE = 100; // samples per second
+    const SAMPLE_RATE = 100;
 
+    // Experiment data
+    const RAGAS = [
+      {
+        name: 'KALYANI',
+        phrases: ['pMgrs', 'Mdn\'rn', 'Mpdn\'s', 'ggndp', 'd\'g\'r\'sn']
+      },
+      {
+        name: 'BHAIRAVI',
+        phrases: ['sr.N.d', 'DpGr', 'GmGr', 'pdNdN', 'pmNDp']
+      }
+    ];
+
+    let experimentMode = false;
+    let currentRagaIndex = 0;
+    let currentPhraseIndex = 0;
+    let experimentRecordings = {}; // {ragaName_phraseIndex: [{data: [], variation: 1}, ...]}
+    let currentExperimentRecording = null;
+
+    // UI Elements
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const statusEl = document.getElementById('status');
@@ -254,8 +430,6 @@
     const downloadBtn = document.getElementById('downloadBtn');
     const loadBtn = document.getElementById('loadBtn');
     const fileInput = document.getElementById('fileInput');
-    const speedSlider = document.getElementById('speedSlider');
-    const speedLabel = document.getElementById('speedLabel');
     const loopToggle = document.getElementById('loopToggle');
     const snapToggle = document.getElementById('snapToggle');
     const realtimeGraphToggle = document.getElementById('realtimeGraphToggle');
@@ -263,7 +437,23 @@
     const fitZoomBtn = document.getElementById('fitZoomBtn');
     const fullScreenBtn = document.getElementById('fullScreenBtn');
 
-    // Graph canvas
+    // Experiment UI
+    const startExperimentBtn = document.getElementById('startExperimentBtn');
+    const experimentOverlay = document.getElementById('experimentOverlay');
+    const ragaName = document.getElementById('ragaName');
+    const phraseCounter = document.getElementById('phraseCounter');
+    const phraseDisplay = document.getElementById('phraseDisplay');
+    const experimentStatus = document.getElementById('experimentStatus');
+    const experimentButtons = document.getElementById('experimentButtons');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const keepVariationBtn = document.getElementById('keepVariationBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const keepNextBtn = document.getElementById('keepNextBtn');
+    const backBtn = document.getElementById('backBtn');
+    const completionButtons = document.getElementById('completionButtons');
+    const downloadAllBtn = document.getElementById('downloadAllBtn');
+    const googleFormBtn = document.getElementById('googleFormBtn');
+
     const padding = 20;
 
     // Audio variables
@@ -281,8 +471,7 @@
     let snapToNotes = false;
     let realtimeGraphEnabled = false;
 
-    // Tonic adjustment
-    let selectedTonic = 7; // 0 = C, 1 = C#, ..., 11 = B
+    let selectedTonic = 7;
 
     // Recording state
     let isRecording = false;
@@ -298,13 +487,11 @@
     let playbackStartTime = 0;
     let playbackPauseTime = 0;
     let playbackSpeed = 1;
-    let playbackInterval = null;
     let playbackCurrentIndex = 0;
 
     function generateNotes(startNote, endNote) {
       const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-      // Convert note name (e.g. "C#4") → MIDI note number
       function noteToMidi(note) {
         const match = note.match(/^([A-G]#?)(-?\d+)$/);
         if (!match) throw new Error(`Invalid note: ${note}`);
@@ -312,17 +499,15 @@
         const octave = parseInt(octaveStr, 10);
         const index = noteNames.indexOf(name);
         if (index === -1) throw new Error(`Invalid note name: ${name}`);
-        return 12 * (octave + 1) + index; // MIDI note number formula
+        return 12 * (octave + 1) + index;
       }
 
-      // Convert MIDI note number → note name + octave
       function midiToNote(midi) {
         const name = noteNames[midi % 12];
         const octave = Math.floor(midi / 12) - 1;
         return `${name}${octave}`;
       }
 
-      // Frequency from MIDI note number
       function midiToFreq(midi) {
         return +(440 * Math.pow(2, (midi - 69) / 12)).toFixed(2);
       }
@@ -339,37 +524,25 @@
       return [notes.reverse(), midiToFreq(startMidi), midiToFreq(endMidi)];
     }
 
-    // Note markers 
-    const [notes,
-      MIN_FREQ,
-      MAX_FREQ
-    ] = generateNotes("C2", "C6");
+    const [notes, MIN_FREQ, MAX_FREQ] = generateNotes("C2", "C6");
 
     const carnatic_names = [
       'S', 'R1', 'R2', 'G2', 'G3', 'M1', 'M2', 'P', 'D1', 'D2', 'N2', 'N3'
-    ]
+    ];
 
-    // Initialize audio context
     function initAudio() {
       if (!audioContext) {
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
         console.log('Audio initialized');
       }
-
     }
 
-    // Get frequency from Y position (continuous or snapped)
     function getFrequencyFromY(y) {
       const height = canvas.height;
       const usableHeight = height - 2 * padding;
-
       const clampedY = Math.max(padding, Math.min(height - padding, y));
       const normalized = (clampedY - padding) / usableHeight;
-
-      const minFreq = MIN_FREQ;
-      const maxFreq = MAX_FREQ;
-
-      const freqRange = Math.log(maxFreq / minFreq);
+      const freqRange = Math.log(MAX_FREQ / MIN_FREQ);
       let freq = MIN_FREQ * Math.exp((1 - normalized) * freqRange);
 
       if (snapToNotes) {
@@ -387,58 +560,40 @@
       return freq;
     }
 
-    // Get Y position from frequency (inverse of above)
     function getYFromFrequency(freq) {
       const height = canvas.height;
       const usableHeight = height - 2 * padding;
-
-      const minFreq = MIN_FREQ;
-      const maxFreq = MAX_FREQ;
-
-      const freqRange = Math.log(maxFreq / minFreq);
-      const normalized = 1 - (Math.log(freq / minFreq) / freqRange);
-
+      const freqRange = Math.log(MAX_FREQ / MIN_FREQ);
+      const normalized = 1 - (Math.log(freq / MIN_FREQ) / freqRange);
       return padding + normalized * usableHeight;
     }
 
-    // Start playing a note
     function startNote(freq) {
       initAudio();
       stopNote();
 
-      // Create main gain node
       gainNode = audioContext.createGain();
       gainNode.gain.setValueAtTime(0, audioContext.currentTime);
       gainNode.gain.linearRampToValueAtTime(0.15, audioContext.currentTime + 0.05);
 
-      // Create lowpass filter for warmth
       filterNode = audioContext.createBiquadFilter();
       filterNode.type = 'lowpass';
       filterNode.frequency.setValueAtTime(2000, audioContext.currentTime);
       filterNode.Q.setValueAtTime(1, audioContext.currentTime);
 
-      // Create vibrato LFO
       vibratoOsc = audioContext.createOscillator();
-      // vibratoOsc.frequency.setValueAtTime(5, audioContext.currentTime);
       vibratoOsc.frequency.setValueAtTime(0, audioContext.currentTime);
       vibratoGain = audioContext.createGain();
       vibratoGain.gain.setValueAtTime(3, audioContext.currentTime);
 
       vibratoOsc.connect(vibratoGain);
 
-      // Create multiple detuned sawtooth oscillators for richness
-      // const detunes = [0, -8, 8, -15, 15];
       const detunes = [0];
       oscillators = detunes.map(detune => {
         const osc = audioContext.createOscillator();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(freq, audioContext.currentTime);
         osc.detune.setValueAtTime(detune, audioContext.currentTime);
-
-        // const real1 = new Float32Array([0, 2, 40, 50, 80, 70, 60, 40, 30, 30, 25, 20, 10, 5]);
-        // const imag1 = new Float32Array(real1.length);
-        // const wave1 = audioContext.createPeriodicWave(real1, imag1, { disableNormalization: false });
-        // osc.setPeriodicWave(wave1);
 
         vibratoGain.connect(osc.frequency);
         osc.connect(filterNode);
@@ -448,12 +603,10 @@
       });
 
       vibratoOsc.start();
-
       filterNode.connect(gainNode);
       gainNode.connect(audioContext.destination);
     }
 
-    // Glide to a new frequency
     function glideToFreq(freq) {
       if (oscillators.length > 0 && audioContext) {
         oscillators.forEach(osc => {
@@ -462,12 +615,9 @@
       }
     }
 
-    // Stop the note
     function stopNote() {
       if (gainNode && audioContext) {
         gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.1);
-
-        // setTimeout(() => {
         oscillators.forEach(osc => {
           try { osc.stop(); } catch (e) { }
         });
@@ -479,22 +629,21 @@
         vibratoGain = null;
         filterNode = null;
         gainNode = null;
-        // }, 150);
       }
     }
 
-    // Recording functions
     function startRecording() {
       isRecording = true;
       currentRecording = [];
       recordingStartTime = performance.now();
       lastSampleTime = recordingStartTime;
-      recordingIndicator.style.display = 'block';
+      if (!experimentMode) {
+        recordingIndicator.style.display = 'block';
+      }
     }
 
     function recordSample(freq) {
       if (!isRecording) return;
-
       const now = performance.now();
       if (now - lastSampleTime >= 1000 / SAMPLE_RATE) {
         const time = (now - recordingStartTime) / 1000;
@@ -506,35 +655,24 @@
     function stopRecording() {
       if (!isRecording || currentRecording.length === 0) return;
 
-      // // interpolate samples
-      // const STEPS = 3; // number of interpolated samples between each pair
-      // for (let i = 0; i < currentRecording.length - 1; i++) {
-      //   const curr = currentRecording[i];
-      //   const next = currentRecording[i + 1];
-      //   const timeDiff = next.time - curr.time;
-
-      //   for (let j = 1; j < STEPS; j++) {
-      //     const interpTime = curr.time + (j * timeDiff) / STEPS;
-      //     const interpFreq = curr.freq + ((next.freq - curr.freq) * j) / STEPS;
-      //     currentRecording.splice(i + j, 0, { time: interpTime, freq: interpFreq });
-      //   }
-      //   i += STEPS - 1;
-      // }
-
       isRecording = false;
-      recordingIndicator.style.display = 'none';
-
-      const timestamp = new Date().toLocaleString();
-      const duration = currentRecording[currentRecording.length - 1].time.toFixed(2);
-      recordings.push({
-        name: `Recording ${recordings.length + 1} (${duration}s) - ${timestamp}`,
-        data: currentRecording
-      });
-
-      updateRecordingSelect();
-      selectedRecordingIndex = recordings.length - 1;
-      recordingSelect.value = selectedRecordingIndex;
-      enablePlaybackControls();
+      if (!experimentMode) {
+        recordingIndicator.style.display = 'none';
+        const timestamp = new Date().toLocaleString();
+        const duration = currentRecording[currentRecording.length - 1].time.toFixed(2);
+        recordings.push({
+          name: `Recording ${recordings.length + 1} (${duration}s) - ${timestamp}`,
+          data: currentRecording
+        });
+        updateRecordingSelect();
+        selectedRecordingIndex = recordings.length - 1;
+        recordingSelect.value = selectedRecordingIndex;
+        enablePlaybackControls();
+      } else {
+        // Experiment mode: store recording
+        currentExperimentRecording = [...currentRecording];
+        onExperimentRecordingComplete();
+      }
     }
 
     function updateRecordingSelect() {
@@ -557,7 +695,6 @@
       downloadBtn.disabled = !hasRecording;
     }
 
-    // Playback functions
     function playRecording() {
       if (selectedRecordingIndex < 0 || isPlayingBack) return;
 
@@ -570,8 +707,6 @@
       stopBtn.disabled = false;
 
       const recording = recordings[selectedRecordingIndex];
-      console.log(recording.data);
-
       playbackLoop();
     }
 
@@ -638,13 +773,11 @@
         }
       }
 
-      const sample = recording.data[playbackCurrentIndex];
-
-      if (playbackCurrentIndex < recording.data.length - 1
-        && recording.data[playbackCurrentIndex + 1].time <= elapsed) {
+      if (playbackCurrentIndex < recording.data.length - 1 &&
+          recording.data[playbackCurrentIndex + 1].time <= elapsed) {
         playbackCurrentIndex++;
       }
-      // console.log(playbackCurrentIndex, elapsed, recording.data[playbackCurrentIndex]);
+
       if (playbackCurrentIndex >= recording.data.length - 2) {
         if (loopPlayback) {
           playbackStartTime = performance.now();
@@ -654,11 +787,11 @@
         } else {
           setTimeout(() => stopPlayback(), 100);
           playbackCurrentIndex = 0;
-          console.log('Playback finished');
           return;
         }
       }
 
+      const sample = recording.data[playbackCurrentIndex];
       if (sample) {
         currentFreq = sample.freq;
         touchX = canvas.width / 2;
@@ -677,7 +810,6 @@
       }
     }
 
-    // Download recording as CSV
     function downloadCSV() {
       if (selectedRecordingIndex < 0) return;
 
@@ -696,7 +828,6 @@
       URL.revokeObjectURL(url);
     }
 
-    // Load CSV file
     function loadCSV(file) {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -749,7 +880,6 @@
       reader.readAsText(file);
     }
 
-    // Draw the string canvas + graph canvas
     function draw(playbackTime = null) {
       const width = canvas.width;
       const height = canvas.height;
@@ -765,13 +895,6 @@
 
       ctx.strokeStyle = gradient;
 
-      // vertical line
-      // ctx.lineWidth = 4;
-      // ctx.beginPath();
-      // ctx.moveTo(stringX, 20);
-      // ctx.lineTo(stringX, height - 20);
-      // ctx.stroke();
-
       const carnatic_names_shifted = [];
       for (let i = 0; i < notes.length; i++) {
         const noteIndex = (notes.length - 1 - i - selectedTonic + 12) % 12;
@@ -779,28 +902,15 @@
       }
 
       notes.forEach((note, i) => {
-        // const y = (i / (notes.length - 1)) * (height - 40) + 20;
-        // y based on freq
         const y = getYFromFrequency(note.freq);
         const isNear = currentFreq && Math.abs(currentFreq - note.freq) < 5;
 
-        // // Draw note circles
-        // ctx.fillStyle = isNear ? '#ff6b35' : '#333';
-        // ctx.beginPath();
-        // ctx.arc(stringX, y, 6, 0, Math.PI * 2);
-        // ctx.fill();
-        // ctx.strokeStyle = isNear ? '#ff6b35' : '#666';
-        // ctx.lineWidth = 2;
-        // ctx.stroke();
-
-        // Note label
         ctx.fillStyle = isNear ? '#ff6b35' : '#888';
         ctx.font = 'bold 12px monospace';
         ctx.textAlign = 'left';
         ctx.fillText(carnatic_names_shifted[i], canvas.width - padding + 2, y + 4);
 
         if (carnatic_names_shifted[i] == 'S' || carnatic_names_shifted[i] == 'P') {
-          // draw line
           ctx.strokeStyle = isNear ? '#ff6b35' : '#888';
           ctx.lineWidth = carnatic_names_shifted[i] == 'S' ? 1 : 0.5;
           ctx.beginPath();
@@ -809,19 +919,11 @@
           ctx.stroke();
         }
 
-        // // Frequency label
-        // ctx.font = '10px monospace';
-        // ctx.textAlign = 'left';
-        // ctx.fillText(`${note.freq.toFixed(2)}Hz`, stringX + 20, y + 4);
-
-        // Draw note labels (western) on left side of graph
         ctx.fillStyle = isNear ? '#ff6b35' : '#888';
         ctx.font = '10px monospace';
         ctx.textAlign = 'right';
-
         ctx.fillText(`${note.name}`, padding - 2, y + 3);
 
-        // Note lines across graph
         ctx.strokeStyle = 'rgba(100, 100, 100, 0.1)';
         ctx.beginPath();
         ctx.moveTo(padding, y);
@@ -829,7 +931,6 @@
         ctx.stroke();
       });
 
-      // draw touch indicator line
       ctx.strokeStyle = 'green';
       ctx.lineWidth = 2;
       if (touchY !== null) {
@@ -864,85 +965,63 @@
         ctx.shadowBlur = 0;
       }
 
-      // Draw the graph canvas
-      // ctx.fillStyle = '#0a0a0a';
-      // ctx.fillRect(0, 0, width, height);
-
-      // Determine which data to draw
       let dataToShow = null;
       let maxTime = 0;
 
       if (isRecording && currentRecording.length > 0) {
-        // Show current recording in progress
         dataToShow = currentRecording;
         maxTime = currentRecording[currentRecording.length - 1].time;
       } else if (selectedRecordingIndex >= 0 && recordings[selectedRecordingIndex]) {
-        // Show selected recording
         const recording = recordings[selectedRecordingIndex];
         dataToShow = recording.data;
         maxTime = recording.data[recording.data.length - 1].time;
+      } else if (experimentMode && currentExperimentRecording && currentExperimentRecording.length > 0) {
+        dataToShow = currentExperimentRecording;
+        maxTime = currentExperimentRecording[currentExperimentRecording.length - 1].time;
       }
 
       const shouldDrawGraph = realtimeGraphEnabled ? true : !isRecording;
 
-      if (shouldDrawGraph) {
-        // Draw axes
+      if (shouldDrawGraph && dataToShow) {
         ctx.strokeStyle = '#444';
         ctx.lineWidth = 2;
 
-        // Draw border
-        // ctx.beginPath();
-        // ctx.moveTo(padding, padding);
-        // ctx.lineTo(padding, height - padding);
-        // ctx.lineTo(width - padding, height - padding);
-        // ctx.lineTo(width - padding, padding);
-        // ctx.stroke();
-
-        // Draw time labels
         ctx.textAlign = 'center';
         ctx.fillStyle = '#888';
         ctx.font = '10px monospace';
 
-        // draw time labels but based on maxTime
-        // max 10 labels, spaced by multiples of 5
         let interval = Math.max(0.1, Math.pow(2, Math.floor(Math.log2(maxTime / 5))));
         const timeSteps = Math.min(10, Math.floor(maxTime / interval));
-        // console.log('interval:', interval, 'timeSteps:', timeSteps);
         for (let i = 0; i < timeSteps; i++) {
           const t = interval * i;
           const x = padding + (t / maxTime) * (width - 2 * padding);
           ctx.fillText(`${t.toFixed(2)}s`, x, height - padding + 20);
         }
-        // fill last label if not already
         if (timeSteps * interval < maxTime) {
           const t = maxTime;
           const x = padding + (t / maxTime) * (width - 2 * padding);
           ctx.fillText(`${t.toFixed(2)}s`, x, height - padding + 20);
         }
 
-        // Draw waveform
         ctx.strokeStyle = isRecording ? '#fb923c' : '#ff6b35';
         ctx.lineWidth = 2;
         ctx.beginPath();
 
-        if (dataToShow) {
-          dataToShow.forEach((sample, i) => {
-            if (sample.freq < MIN_FREQ || sample.freq > MAX_FREQ) return;
-            const y = getYFromFrequency(sample.freq);
-            const x = padding + (sample.time / maxTime) * (width - 2 * padding);
-            if (i === 0) {
-              const zeroX = padding;
-              ctx.moveTo(zeroX, y);
-              ctx.lineTo(x, y);
-            } else {
-              ctx.lineTo(x, y);
-            }
-          });
-          ctx.stroke();
-        }
+        dataToShow.forEach((sample, i) => {
+          if (sample.freq < MIN_FREQ || sample.freq > MAX_FREQ) return;
+          const y = getYFromFrequency(sample.freq);
+          const x = padding + (sample.time / maxTime) * (width - 2 * padding);
+          if (i === 0) {
+            const zeroX = padding;
+            ctx.moveTo(zeroX, y);
+            ctx.lineTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        });
+        ctx.stroke();
       }
 
-      // Draw playback marker
       if (playbackTime !== null && maxTime > 0) {
         const x = padding + (playbackTime / maxTime) * (width - 2 * padding);
 
@@ -960,7 +1039,6 @@
       }
     }
 
-    // get x, y from mouse or touch event
     function getEventPosition(e) {
       const rect = canvas.getBoundingClientRect();
       const scaleX = canvas.width / rect.width;
@@ -974,9 +1052,13 @@
       return { x, y };
     }
 
-    // Event handlers
     function handleStart(e) {
       if (isPlayingBack) return;
+      
+      // In experiment mode, only allow recording if buttons are not shown
+      if (experimentMode && experimentButtons.style.display !== 'none') {
+        return;
+      }
 
       e.preventDefault();
       const { x, y } = getEventPosition(e);
@@ -987,19 +1069,16 @@
 
       const freq = getFrequencyFromY(y);
       currentFreq = freq;
-      console.log('Start freq:', freq, "y:", y);
       startNote(freq);
       startRecording();
       recordSample(freq);
 
-      // statusEl.textContent = '🎵 Playing';
-      statusEl.textContent = '';
-      frequencyEl.textContent = `${freq.toFixed(2)} Hz`;
-
-      // // provide haptic feedback
-      // if (navigator.vibrate) {
-      //   navigator.vibrate(50);
-      // }
+      if (!experimentMode) {
+        statusEl.textContent = '';
+        frequencyEl.textContent = `${freq.toFixed(2)} Hz`;
+      } else {
+        experimentStatus.textContent = 'Recording...';
+      }
     }
 
     function handleMove(e) {
@@ -1013,11 +1092,12 @@
 
       const freq = getFrequencyFromY(y);
       currentFreq = freq;
-      // console.log('freq:', freq, "y:", y);
       glideToFreq(freq);
       recordSample(freq);
 
-      frequencyEl.textContent = `${freq.toFixed(2)} Hz`;
+      if (!experimentMode) {
+        frequencyEl.textContent = `${freq.toFixed(2)} Hz`;
+      }
     }
 
     function handleEnd() {
@@ -1030,11 +1110,12 @@
       stopNote();
       stopRecording();
 
-      statusEl.textContent = 'Touch or click the string to play';
-      frequencyEl.textContent = '';
+      if (!experimentMode) {
+        statusEl.textContent = 'Touch or click the string to play';
+        frequencyEl.textContent = '';
+      }
     }
 
-    // Event listeners
     canvas.addEventListener('mousedown', handleStart);
     canvas.addEventListener('mousemove', handleMove);
     canvas.addEventListener('mouseup', handleEnd);
@@ -1067,11 +1148,6 @@
       if (e.target.files.length > 0) {
         loadCSV(e.target.files[0]);
       }
-    });
-
-    speedSlider.addEventListener('input', (e) => {
-      playbackSpeed = parseFloat(e.target.value);
-      speedLabel.textContent = `${playbackSpeed}x`;
     });
 
     snapToggle.addEventListener('change', (e) => {
@@ -1111,14 +1187,241 @@
       });
     });
 
-    // Animation loop
+    // Experiment Mode Functions
+    startExperimentBtn.addEventListener('click', () => {
+      experimentMode = true;
+      currentRagaIndex = 0;
+      currentPhraseIndex = 0;
+      experimentRecordings = {};
+      
+      // Clear free play data
+      recordings = [];
+      selectedRecordingIndex = -1;
+      updateRecordingSelect();
+      enablePlaybackControls();
+      
+      startExperimentBtn.classList.add('hidden');
+      toggleBtn.classList.add('hidden');
+      experimentOverlay.classList.add('show');
+      
+      updateExperimentDisplay();
+    });
+
+    function updateExperimentDisplay() {
+      const raga = RAGAS[currentRagaIndex];
+      const totalPhrasesInRaga = raga.phrases.length;
+      const phrase = raga.phrases[currentPhraseIndex];
+
+      ragaName.textContent = raga.name;
+      phraseCounter.textContent = `Phrase ${currentPhraseIndex + 1} of ${totalPhrasesInRaga}`;
+      phraseDisplay.textContent = phrase.toUpperCase();
+      experimentStatus.textContent = 'Touch the screen below to record';
+      
+      experimentButtons.style.display = 'none';
+      completionButtons.style.display = 'none';
+
+      // Show/hide back button
+      if (currentRagaIndex === 0 && currentPhraseIndex === 0) {
+        backBtn.style.display = 'none';
+      } else {
+        backBtn.style.display = 'block';
+      }
+
+      currentExperimentRecording = null;
+    }
+
+    function onExperimentRecordingComplete() {
+      experimentStatus.textContent = 'Recording complete! Playing back...';
+      
+      // Auto-playback
+      playbackExperimentRecording();
+    }
+
+    function playbackExperimentRecording() {
+      if (!currentExperimentRecording || currentExperimentRecording.length === 0) return;
+
+      isPlayingBack = true;
+      playbackStartTime = performance.now();
+      playbackCurrentIndex = 0;
+
+      function playbackLoopExperiment() {
+        if (!isPlayingBack) return;
+
+        const elapsed = (performance.now() - playbackStartTime) / 1000;
+        const maxTime = currentExperimentRecording[currentExperimentRecording.length - 1].time;
+
+        if (elapsed >= maxTime) {
+          setTimeout(() => {
+            isPlayingBack = false;
+            stopNote();
+            touchX = null;
+            touchY = null;
+            currentFreq = null;
+            
+            experimentStatus.textContent = 'Choose an option:';
+            experimentButtons.style.display = 'block';
+          }, 100);
+          return;
+        }
+
+        if (playbackCurrentIndex < currentExperimentRecording.length - 1 &&
+            currentExperimentRecording[playbackCurrentIndex + 1].time <= elapsed) {
+          playbackCurrentIndex++;
+        }
+
+        const sample = currentExperimentRecording[playbackCurrentIndex];
+        if (sample) {
+          currentFreq = sample.freq;
+          touchX = canvas.width / 2;
+          touchY = getYFromFrequency(sample.freq);
+
+          if (oscillators.length === 0) {
+            startNote(sample.freq);
+          } else {
+            glideToFreq(sample.freq);
+          }
+
+          draw(elapsed);
+          requestAnimationFrame(playbackLoopExperiment);
+        }
+      }
+
+      playbackLoopExperiment();
+    }
+
+    function saveExperimentRecording() {
+      const raga = RAGAS[currentRagaIndex];
+      const key = `${raga.name.toLowerCase()}_phrase${currentPhraseIndex + 1}`;
+      
+      if (!experimentRecordings[key]) {
+        experimentRecordings[key] = [];
+      }
+
+      const variationNumber = experimentRecordings[key].length + 1;
+      experimentRecordings[key].push({
+        data: [...currentExperimentRecording],
+        variation: variationNumber
+      });
+    }
+
+    function loadPreviousRecording() {
+      const raga = RAGAS[currentRagaIndex];
+      const key = `${raga.name.toLowerCase()}_phrase${currentPhraseIndex + 1}`;
+      
+      if (experimentRecordings[key] && experimentRecordings[key].length > 0) {
+        const lastRecording = experimentRecordings[key][experimentRecordings[key].length - 1];
+        currentExperimentRecording = [...lastRecording.data];
+        experimentStatus.textContent = 'Previous recording loaded. Playing back...';
+        playbackExperimentRecording();
+      }
+    }
+
+    playAgainBtn.addEventListener('click', () => {
+      experimentButtons.style.display = 'none';
+      experimentStatus.textContent = 'Playing again...';
+      playbackExperimentRecording();
+    });
+
+    keepVariationBtn.addEventListener('click', () => {
+      saveExperimentRecording();
+      currentExperimentRecording = null;
+      experimentButtons.style.display = 'none';
+      updateExperimentDisplay();
+    });
+
+    retakeBtn.addEventListener('click', () => {
+      currentExperimentRecording = null;
+      experimentButtons.style.display = 'none';
+      updateExperimentDisplay();
+    });
+
+    keepNextBtn.addEventListener('click', () => {
+      saveExperimentRecording();
+      moveToNextPhrase();
+    });
+
+    backBtn.addEventListener('click', () => {
+      moveToPreviousPhrase();
+    });
+
+    function moveToNextPhrase() {
+      const raga = RAGAS[currentRagaIndex];
+      
+      if (currentPhraseIndex < raga.phrases.length - 1) {
+        currentPhraseIndex++;
+        currentExperimentRecording = null;
+        updateExperimentDisplay();
+      } else {
+        // Move to next raga
+        if (currentRagaIndex < RAGAS.length - 1) {
+          currentRagaIndex++;
+          currentPhraseIndex = 0;
+          currentExperimentRecording = null;
+          updateExperimentDisplay();
+        } else {
+          // Experiment complete
+          showCompletionScreen();
+        }
+      }
+    }
+
+    function moveToPreviousPhrase() {
+      if (currentPhraseIndex > 0) {
+        currentPhraseIndex--;
+      } else if (currentRagaIndex > 0) {
+        currentRagaIndex--;
+        currentPhraseIndex = RAGAS[currentRagaIndex].phrases.length - 1;
+      }
+      
+      loadPreviousRecording();
+      experimentButtons.style.display = 'block';
+    }
+
+    function showCompletionScreen() {
+      ragaName.textContent = '';
+      phraseCounter.textContent = '';
+      phraseDisplay.textContent = '';
+      experimentStatus.textContent = '';
+      experimentButtons.style.display = 'none';
+      completionButtons.style.display = 'block';
+    }
+
+    downloadAllBtn.addEventListener('click', async () => {
+      const zip = new JSZip();
+
+      for (const key in experimentRecordings) {
+        const recordings = experimentRecordings[key];
+        recordings.forEach(rec => {
+          let csv = 'time,frequency\n';
+          rec.data.forEach(sample => {
+            csv += `${sample.time.toFixed(4)},${sample.freq.toFixed(2)}\n`;
+          });
+
+          const filename = `${key}_var${rec.variation}.csv`;
+          zip.file(filename, csv);
+        });
+      }
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${PARTICIPANT_ID}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    googleFormBtn.addEventListener('click', () => {
+      window.open('https://forms.gle/TZQ9Csf1YVEtYFM1A', '_blank');
+    });
+
     function animate() {
       draw();
       requestAnimationFrame(animate);
     }
 
     animate();
-    initAudio(); 
+    initAudio();
   </script>
 </body>
 
