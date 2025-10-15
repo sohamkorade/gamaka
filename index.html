@@ -274,6 +274,7 @@
     let vibratoOsc = null;
     let vibratoGain = null;
     let isPlaying = false;
+    let touchX = null;
     let touchY = null;
     let currentFreq = null;
     let loopPlayback = false;
@@ -598,6 +599,7 @@
       isPlayingBack = false;
       isPaused = false;
       stopNote();
+      touchX = null;
       touchY = null;
       currentFreq = null;
 
@@ -659,6 +661,7 @@
 
       if (sample) {
         currentFreq = sample.freq;
+        touchX = canvas.width / 2;
         touchY = getYFromFrequency(sample.freq);
 
         if (oscillators.length === 0) {
@@ -836,16 +839,19 @@
         ctx.stroke();
       }
 
+      const FREE_X_AXIS = true;
+      const circleX = FREE_X_AXIS ? (touchX !== null ? touchX : stringX) : stringX;
+
       if (touchY !== null) {
         ctx.fillStyle = 'rgba(255, 107, 53, 0.3)';
         ctx.beginPath();
-        ctx.arc(stringX, touchY, 30, 0, Math.PI * 2);
+        ctx.arc(circleX, touchY, 30, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.strokeStyle = '#ff6b35';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(stringX, touchY, 30, 0, Math.PI * 2);
+        ctx.arc(circleX, touchY, 30, 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.shadowBlur = 20;
@@ -853,7 +859,7 @@
         ctx.strokeStyle = '#ff6b35';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(stringX, touchY, 35, 0, Math.PI * 2);
+        ctx.arc(circleX, touchY, 35, 0, Math.PI * 2);
         ctx.stroke();
         ctx.shadowBlur = 0;
       }
@@ -952,18 +958,29 @@
       }
     }
 
+    // get x, y from mouse or touch event
+    function getEventPosition(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (e.type.includes('mouse')
+        ? e.clientX - rect.left
+        : e.touches[0].clientX - rect.left) * scaleX;
+      const y = (e.type.includes('mouse')
+        ? e.clientY - rect.top
+        : e.touches[0].clientY - rect.top) * scaleY;
+      return { x, y };
+    }
+
     // Event handlers
     function handleStart(e) {
       if (isPlayingBack) return;
 
       e.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-      const scaleY = canvas.height / rect.height;
-      const y = (e.type.includes('mouse')
-        ? e.clientY - rect.top
-        : e.touches[0].clientY - rect.top) * scaleY;
+      const { x, y } = getEventPosition(e);
 
       isPlaying = true;
+      touchX = x;
       touchY = y;
 
       const freq = getFrequencyFromY(y);
@@ -987,12 +1004,9 @@
       if (!isPlaying || isPlayingBack) return;
       e.preventDefault();
 
-      const rect = canvas.getBoundingClientRect();
-      const scaleY = canvas.height / rect.height;
-      const y = (e.type.includes('mouse')
-        ? e.clientY - rect.top
-        : e.touches[0].clientY - rect.top) * scaleY;
+      const { x, y } = getEventPosition(e);
 
+      touchX = x;
       touchY = y;
 
       const freq = getFrequencyFromY(y);
@@ -1008,6 +1022,7 @@
       if (!isPlaying) return;
 
       isPlaying = false;
+      touchX = null;
       touchY = null;
       currentFreq = null;
       stopNote();
