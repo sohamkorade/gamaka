@@ -331,7 +331,7 @@
         notes.push({ name: midiToNote(midi), freq: midiToFreq(midi) });
       }
 
-      return [notes, midiToFreq(startMidi), midiToFreq(endMidi)];
+      return [notes.reverse(), midiToFreq(startMidi), midiToFreq(endMidi)];
     }
 
     // Note markers 
