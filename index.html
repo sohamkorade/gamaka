@@ -761,11 +761,13 @@
       gradient.addColorStop(1, '#444');
 
       ctx.strokeStyle = gradient;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(stringX, 20);
-      ctx.lineTo(stringX, height - 20);
-      ctx.stroke();
+
+      // vertical line
+      // ctx.lineWidth = 4;
+      // ctx.beginPath();
+      // ctx.moveTo(stringX, 20);
+      // ctx.lineTo(stringX, height - 20);
+      // ctx.stroke();
 
       const carnatic_names_shifted = [];
       for (let i = 0; i < notes.length; i++) {
@@ -779,14 +781,14 @@
         const y = getYFromFrequency(note.freq);
         const isNear = currentFreq && Math.abs(currentFreq - note.freq) < 5;
 
-        ctx.fillStyle = isNear ? '#ff6b35' : '#333';
-        ctx.beginPath();
-        ctx.arc(stringX, y, 6, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = isNear ? '#ff6b35' : '#666';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        // // Draw note circles
+        // ctx.fillStyle = isNear ? '#ff6b35' : '#333';
+        // ctx.beginPath();
+        // ctx.arc(stringX, y, 6, 0, Math.PI * 2);
+        // ctx.fill();
+        // ctx.strokeStyle = isNear ? '#ff6b35' : '#666';
+        // ctx.lineWidth = 2;
+        // ctx.stroke();
 
         // Note label
         ctx.fillStyle = isNear ? '#ff6b35' : '#888';
