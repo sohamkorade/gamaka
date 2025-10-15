@@ -889,12 +889,14 @@
         // Draw axes
         ctx.strokeStyle = '#444';
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(padding, padding);
-        ctx.lineTo(padding, height - padding);
-        ctx.lineTo(width - padding, height - padding);
-        ctx.lineTo(width - padding, padding);
-        ctx.stroke();
+
+        // Draw border
+        // ctx.beginPath();
+        // ctx.moveTo(padding, padding);
+        // ctx.lineTo(padding, height - padding);
+        // ctx.lineTo(width - padding, height - padding);
+        // ctx.lineTo(width - padding, padding);
+        // ctx.stroke();
 
         // Draw time labels
         ctx.textAlign = 'center';
