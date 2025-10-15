@@ -750,7 +750,7 @@
         // const y = (i / (notes.length - 1)) * (height - 40) + 20;
         // y based on freq
         const y = getYFromFrequency(note.freq);
-        const isNear = currentFreq && Math.abs(currentFreq - note.freq) < 10;
+        const isNear = currentFreq && Math.abs(currentFreq - note.freq) < 5;
 
         ctx.fillStyle = isNear ? '#ff6b35' : '#333';
         ctx.beginPath();
