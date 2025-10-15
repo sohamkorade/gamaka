@@ -783,7 +783,7 @@
         // ctx.fillText(`${note.freq.toFixed(2)}Hz`, stringX + 20, y + 4);
 
         // Draw note labels (western) on left side of graph
-        ctx.fillStyle = '#888';
+        ctx.fillStyle = isNear ? '#ff6b35' : '#888';
         ctx.font = '10px monospace';
         ctx.textAlign = 'right';
 
