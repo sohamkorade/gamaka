@@ -180,6 +180,10 @@
       </div>
 
       <div class="mb-2 d-flex align-items-center">
+        <!-- slider for zoom -->
+        <label class="ms-3 me-2" style="min-width: auto;">Zoom:</label>
+        <input type="range" id="zoomSlider" min="350" max="4200" step="1" value="1400" class="form-range"
+          style="width: 80px;">
         <label class="me-2" style="min-width: auto;">Snap to Notes:</label>
         <input type="checkbox" id="snapToggle" class="form-check-input">
         <label class="ms-3 me-2" style="min-width: auto;">Loop:</label>
@@ -255,6 +259,7 @@
     const loopToggle = document.getElementById('loopToggle');
     const snapToggle = document.getElementById('snapToggle');
     const realtimeGraphToggle = document.getElementById('realtimeGraphToggle');
+    const zoomSlider = document.getElementById('zoomSlider');
 
     // Graph canvas
     const padding = 20;
@@ -1043,6 +1048,12 @@
 
     realtimeGraphToggle.addEventListener('change', (e) => {
       realtimeGraphEnabled = e.target.checked;
+    });
+
+    zoomSlider.addEventListener('input', (e) => {
+      const zoomValue = parseInt(e.target.value);
+      canvas.height = zoomValue;
+      draw();
     });
 
     // Animation loop
