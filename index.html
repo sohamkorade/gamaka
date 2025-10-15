@@ -183,6 +183,8 @@
         <input type="checkbox" id="snapToggle" class="form-check-input">
         <label class="ms-3 me-2" style="min-width: auto;">Loop:</label>
         <input type="checkbox" id="loopToggle" class="form-check-input">
+        <label class="ms-3 me-2" style="min-width: auto;">Realtime Graph:</label>
+        <input type="checkbox" id="realtimeGraphToggle" class="form-check-input">
       </div>
 
       <div class="d-flex justify-content-between mb-2">
@@ -251,6 +253,7 @@
     const speedLabel = document.getElementById('speedLabel');
     const loopToggle = document.getElementById('loopToggle');
     const snapToggle = document.getElementById('snapToggle');
+    const realtimeGraphToggle = document.getElementById('realtimeGraphToggle');
 
     // Graph canvas
     const padding = 20;
@@ -267,6 +270,7 @@
     let currentFreq = null;
     let loopPlayback = false;
     let snapToNotes = false;
+    let realtimeGraphEnabled = false;
 
     // Tonic adjustment
     let selectedTonic = 0; // 0 = C, 1 = C#, ..., 11 = B
@@ -848,57 +852,61 @@
         maxTime = recording.data[recording.data.length - 1].time;
       }
 
-      // Draw axes
-      ctx.strokeStyle = '#444';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(padding, padding);
-      ctx.lineTo(padding, height - padding);
-      ctx.lineTo(width - padding, height - padding);
-      ctx.lineTo(width - padding, padding);
-      ctx.stroke();
+      const shouldDrawGraph = realtimeGraphEnabled ? true : !isRecording;
 
-      // Draw time labels
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#888';
-      ctx.font = '10px monospace';
-
-      // draw time labels but based on maxTime
-      // max 10 labels, spaced by multiples of 5
-      let interval = Math.max(0.1, Math.pow(2, Math.floor(Math.log2(maxTime / 5))));
-      const timeSteps = Math.min(10, Math.floor(maxTime / interval));
-      // console.log('interval:', interval, 'timeSteps:', timeSteps);
-      for (let i = 0; i < timeSteps; i++) {
-        const t = interval * i;
-        const x = padding + (t / maxTime) * (width - 2 * padding);
-        ctx.fillText(`${t.toFixed(2)}s`, x, height - padding + 20);
-      }
-      // fill last label if not already
-      if (timeSteps * interval < maxTime) {
-        const t = maxTime;
-        const x = padding + (t / maxTime) * (width - 2 * padding);
-        ctx.fillText(`${t.toFixed(2)}s`, x, height - padding + 20);
-      }
-
-      // Draw waveform
-      ctx.strokeStyle = isRecording ? '#fb923c' : '#ff6b35';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-
-      if (dataToShow) {
-        dataToShow.forEach((sample, i) => {
-          if (sample.freq < MIN_FREQ || sample.freq > MAX_FREQ) return;
-          const y = getYFromFrequency(sample.freq);
-          const x = padding + (sample.time / maxTime) * (width - 2 * padding);
-          if (i === 0) {
-            const zeroX = padding;
-            ctx.moveTo(zeroX, y);
-            ctx.lineTo(x, y);
-          } else {
-            ctx.lineTo(x, y);
-          }
-        });
+      if (shouldDrawGraph) {
+        // Draw axes
+        ctx.strokeStyle = '#444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padding, padding);
+        ctx.lineTo(padding, height - padding);
+        ctx.lineTo(width - padding, height - padding);
+        ctx.lineTo(width - padding, padding);
         ctx.stroke();
+
+        // Draw time labels
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#888';
+        ctx.font = '10px monospace';
+
+        // draw time labels but based on maxTime
+        // max 10 labels, spaced by multiples of 5
+        let interval = Math.max(0.1, Math.pow(2, Math.floor(Math.log2(maxTime / 5))));
+        const timeSteps = Math.min(10, Math.floor(maxTime / interval));
+        // console.log('interval:', interval, 'timeSteps:', timeSteps);
+        for (let i = 0; i < timeSteps; i++) {
+          const t = interval * i;
+          const x = padding + (t / maxTime) * (width - 2 * padding);
+          ctx.fillText(`${t.toFixed(2)}s`, x, height - padding + 20);
+        }
+        // fill last label if not already
+        if (timeSteps * interval < maxTime) {
+          const t = maxTime;
+          const x = padding + (t / maxTime) * (width - 2 * padding);
+          ctx.fillText(`${t.toFixed(2)}s`, x, height - padding + 20);
+        }
+
+        // Draw waveform
+        ctx.strokeStyle = isRecording ? '#fb923c' : '#ff6b35';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+
+        if (dataToShow) {
+          dataToShow.forEach((sample, i) => {
+            if (sample.freq < MIN_FREQ || sample.freq > MAX_FREQ) return;
+            const y = getYFromFrequency(sample.freq);
+            const x = padding + (sample.time / maxTime) * (width - 2 * padding);
+            if (i === 0) {
+              const zeroX = padding;
+              ctx.moveTo(zeroX, y);
+              ctx.lineTo(x, y);
+            } else {
+              ctx.lineTo(x, y);
+            }
+          });
+          ctx.stroke();
+        }
       }
 
       // Draw playback marker
@@ -1030,6 +1038,10 @@
 
     loopToggle.addEventListener('change', (e) => {
       loopPlayback = e.target.checked;
+    });
+
+    realtimeGraphToggle.addEventListener('change', (e) => {
+      realtimeGraphEnabled = e.target.checked;
     });
 
     // Animation loop
