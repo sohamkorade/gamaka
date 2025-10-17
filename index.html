@@ -1214,7 +1214,7 @@
 
       ragaName.textContent = raga.name;
       phraseCounter.textContent = `Phrase ${currentPhraseIndex + 1} of ${totalPhrasesInRaga}`;
-      phraseDisplay.textContent = phrase.toUpperCase();
+      phraseDisplay.textContent = phrase.toUpperCase().replace("'", '').replace('.', '');
       experimentStatus.textContent = 'Touch the screen below to record';
       
       experimentButtons.style.display = 'none';
