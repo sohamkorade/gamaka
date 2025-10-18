@@ -369,6 +369,7 @@
     ];
 
     function generateScaleCheckboxes() {
+      const defaultSelectedNotes = [0, 2, 4, 7, 9]; // Major scale by default
       function helper(div, prefix) {
         div.innerHTML = '';
         for (let i = 0; i < 12; i++) {
@@ -376,7 +377,7 @@
           checkbox.type = 'checkbox';
           checkbox.id = prefix + i;
           checkbox.value = i;
-          checkbox.checked = true;
+          checkbox.checked = defaultSelectedNotes.includes(i);
           checkbox.className = 'form-check-input';
 
           const label = document.createElement('label');
