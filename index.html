@@ -325,6 +325,7 @@
     let isPlaying = false;
     let touchX = null;
     let touchY = null;
+    let lastTouchY = null;
     let currentFreq = null;
     let loopPlayback = false;
     let snapToNotes = false;
@@ -404,7 +405,15 @@
     }
 
     function updateFilteredNotes() {
-      const reverseMode = touchX < canvas.width / 2;
+      let reverseMode;
+      reverseMode = touchX < canvas.width / 2;
+      // if (motionControlEnabled) {
+      //   // based on touchX is in left or right half
+      //   reverseMode = touchX < canvas.width / 2;
+      // } else {
+      //   // based on touchY delta going up or down
+      //   reverseMode = lastTouchY !== null && touchY > lastTouchY;
+      // }
 
       const selectedNotes = [];
       for (let i = 0; i < 12; i++) {
@@ -808,6 +817,7 @@
       if (sample) {
         currentFreq = sample.freq;
         touchX = canvas.width / 2;
+        lastTouchY = touchY;
         touchY = getYFromFrequency(sample.freq);
 
         if (oscillators.length === 0) {
@@ -1009,6 +1019,7 @@
       const freq = getFrequencyFromNormalized(normalized);
 
       currentFreq = freq;
+      lastTouchY = touchY;
       touchY = getYFromFrequency(freq);
 
       if (oscillators.length === 0) {
@@ -1265,6 +1276,7 @@
         // Normal touch mode
         isPlaying = true;
         touchX = x;
+        lastTouchY = touchY;
         touchY = y;
 
         const freq = getFrequencyFromY(y);
@@ -1294,6 +1306,7 @@
       }
 
       // Normal touch mode
+      lastTouchY = touchY;
       touchY = y;
       const freq = getFrequencyFromY(y);
       currentFreq = freq;
