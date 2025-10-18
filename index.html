@@ -199,7 +199,13 @@
 
       <div id="scaleControls" class="mb-2 p-2" style="background: rgba(255,255,255,0.05); border-radius: 6px;">
         <!-- checkboxes for 12 notes -->
+        <label style="color: white; font-size: 12px; display: block; margin-bottom: 5px;">Aroh:</label>
         <div class="d-flex flex-wrap gap-2" id="scaleCheckboxes">
+          <!-- dynamically generated -->
+        </div>
+        <!-- reverse -->
+        <label style="color: white; font-size: 12px; display: block; margin: 10px 0 5px;">Avroh:</label>
+        <div class="d-flex flex-wrap gap-2" id="scaleCheckboxesRev">
           <!-- dynamically generated -->
         </div>
       </div>
@@ -304,6 +310,7 @@
     const calibrateBtn = document.getElementById('calibrateBtn');
     const motionControls = document.getElementById('motionControls');
     const scaleCheckboxesDiv = document.getElementById('scaleCheckboxes');
+    const scaleCheckboxesRevDiv = document.getElementById('scaleCheckboxesRev');
 
     // Graph canvas
     const padding = 20;
@@ -361,41 +368,48 @@
     ];
 
     function generateScaleCheckboxes() {
-      scaleCheckboxesDiv.innerHTML = '';
-      for (let i = 0; i < 12; i++) {
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.id = `noteCheckbox${i}`;
-        checkbox.value = i;
-        checkbox.checked = true;
-        checkbox.className = 'form-check-input';
+      function helper(div, prefix) {
+        div.innerHTML = '';
+        for (let i = 0; i < 12; i++) {
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = prefix + i;
+          checkbox.value = i;
+          checkbox.checked = true;
+          checkbox.className = 'form-check-input';
 
-        const label = document.createElement('label');
-        label.htmlFor = `noteCheckbox${i}`;
-        label.className = 'form-check-label';
-        label.style.color = 'white';
-        label.style.fontSize = '11px';
-        label.style.minWidth = 'auto';
-        label.style.userSelect = 'none';
-        label.appendChild(checkbox);
-        label.appendChild(document.createTextNode(` ${carnatic_names[i]}`));
+          const label = document.createElement('label');
+          label.htmlFor = prefix + i;
+          label.className = 'form-check-label';
+          label.style.color = 'white';
+          label.style.fontSize = '11px';
+          label.style.minWidth = 'auto';
+          label.style.userSelect = 'none';
+          label.appendChild(checkbox);
+          label.appendChild(document.createTextNode(` ${carnatic_names[i]}`));
 
-        checkbox.addEventListener('change', () => {
-          updateFilteredNotes();
-        });
+          checkbox.addEventListener('change', () => {
+            updateFilteredNotes();
+          });
 
-        scaleCheckboxesDiv.appendChild(label);
+          div.appendChild(label);
 
-        if (i == 0) {
-          checkbox.disabled = true; // always include tonic
+          if (i == 0) {
+            checkbox.disabled = true; // always include tonic
+          }
         }
       }
+      helper(scaleCheckboxesDiv, 'noteCheckbox');
+      helper(scaleCheckboxesRevDiv, 'noteCheckboxRev');
     }
 
     function updateFilteredNotes() {
+      const reverseMode = touchX < canvas.width / 2;
+
       const selectedNotes = [];
       for (let i = 0; i < 12; i++) {
-        const checkbox = document.getElementById(`noteCheckbox${i}`);
+        const prefix = reverseMode ? 'noteCheckboxRev' : 'noteCheckbox';
+        const checkbox = document.getElementById(prefix + i);
         if (checkbox.checked) {
           selectedNotes.push(i);
         }
@@ -1233,6 +1247,8 @@
       e.preventDefault();
       const { x, y } = getEventPosition(e);
 
+      updateFilteredNotes();
+
       if (motionControlEnabled) {
         // Motion control mode: just track touch, frequency comes from motion
         isTouchingForMotion = true;
@@ -1269,6 +1285,8 @@
 
       const { x, y } = getEventPosition(e);
       touchX = x;
+
+      updateFilteredNotes();
 
       if (motionControlEnabled) {
         // In motion mode, frequency is updated by sensor, just track X position
