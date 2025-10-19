@@ -317,11 +317,8 @@
 
     // Audio variables
     let audioContext = null;
-    let oscillators = [];
-    let filterNode = null;
-    let gainNode = null;
-    let vibratoOsc = null;
-    let vibratoGain = null;
+    let synthesizer = null; // Main synthesizer instance
+    let synthesizer2 = null; // Optional second synthesizer instance
     let isPlaying = false;
     let touchX = null;
     let touchY = null;
@@ -361,6 +358,143 @@
     let playbackSpeed = 1;
     let playbackInterval = null;
     let playbackCurrentIndex = 0;
+
+    // Synthesizer class for managing audio playback
+    class Synthesizer {
+      constructor(audioContext) {
+        this.audioContext = audioContext;
+        this.oscillators = [];
+        this.filterNode = null;
+        this.gainNode = null;
+        this.vibratoOsc = null;
+        this.vibratoGain = null;
+        this.isPlaying = false;
+      }
+
+      // Start playing a note
+      startNote(freq) {
+        // if (snapToNotes) {
+        //   let midi;
+        //   let closestFreq = notes[0].freq;
+        //   let minDiff = Math.abs(freq - closestFreq);
+        //   for (let note of notes) {
+        //     const diff = Math.abs(freq - note.freq);
+        //     if (diff < minDiff) {
+        //       minDiff = diff;
+        //       closestFreq = note.freq;
+        //       midi = note.midi;
+        //     }
+        //   }
+        //   freq = closestFreq;
+
+        //   console.log(midi);
+        //   return;
+        // }
+
+        this.stopNote();
+
+        // Create main gain node
+        this.gainNode = this.audioContext.createGain();
+        this.gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+        this.gainNode.gain.linearRampToValueAtTime(0.15, this.audioContext.currentTime + 0.05);
+
+        // Create lowpass filter for warmth
+        this.filterNode = this.audioContext.createBiquadFilter();
+        this.filterNode.type = 'lowpass';
+        this.filterNode.frequency.setValueAtTime(2000, this.audioContext.currentTime);
+        this.filterNode.Q.setValueAtTime(1, this.audioContext.currentTime);
+
+        // Create vibrato LFO
+        this.vibratoOsc = this.audioContext.createOscillator();
+        // this.vibratoOsc.frequency.setValueAtTime(5, this.audioContext.currentTime);
+        this.vibratoOsc.frequency.setValueAtTime(0, this.audioContext.currentTime);
+        this.vibratoGain = this.audioContext.createGain();
+        this.vibratoGain.gain.setValueAtTime(3, this.audioContext.currentTime);
+
+        this.vibratoOsc.connect(this.vibratoGain);
+
+        // Create multiple detuned sawtooth oscillators for richness
+        // const detunes = [0, -8, 8, -15, 15];
+        const detunes = [0];
+        this.oscillators = detunes.map(detune => {
+          const osc = this.audioContext.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, this.audioContext.currentTime);
+          osc.detune.setValueAtTime(detune, this.audioContext.currentTime);
+
+          // const real1 = new Float32Array([0, 2, 40, 50, 80, 70, 60, 40, 30, 30, 25, 20, 10, 5]);
+          // const imag1 = new Float32Array(real1.length);
+          // const wave1 = this.audioContext.createPeriodicWave(real1, imag1, { disableNormalization: false });
+          // osc.setPeriodicWave(wave1);
+
+          this.vibratoGain.connect(osc.frequency);
+          osc.connect(this.filterNode);
+          osc.start();
+
+          return osc;
+        });
+
+        this.vibratoOsc.start();
+
+        this.filterNode.connect(this.gainNode);
+        this.gainNode.connect(this.audioContext.destination);
+        this.isPlaying = true;
+      }
+
+      // Glide to a new frequency
+      glideToFreq(freq) {
+        // if (snapToNotes) {
+        //   let midi;
+        //   let closestFreq = notes[0].freq;
+        //   let minDiff = Math.abs(freq - closestFreq);
+        //   for (let note of notes) {
+        //     const diff = Math.abs(freq - note.freq);
+        //     if (diff < minDiff) {
+        //       minDiff = diff;
+        //       closestFreq = note.freq;
+        //       midi = note.midi;
+        //     }
+        //   }
+        //   freq = closestFreq;
+
+        //   console.log(midi);
+        //   return;
+        // }
+
+        if (this.oscillators.length > 0 && this.audioContext) {
+          this.oscillators.forEach(osc => {
+            osc.frequency.linearRampToValueAtTime(freq, this.audioContext.currentTime + 0.05);
+          });
+        }
+      }
+
+      // Stop the note
+      stopNote() {
+        if (this.gainNode && this.audioContext) {
+          this.gainNode.gain.linearRampToValueAtTime(0, this.audioContext.currentTime + 0.1);
+
+          // setTimeout(() => {
+          this.oscillators.forEach(osc => {
+            try { osc.stop(); } catch (e) { }
+          });
+          if (this.vibratoOsc) {
+            try { this.vibratoOsc.stop(); } catch (e) { }
+          }
+          this.oscillators = [];
+          this.vibratoOsc = null;
+          this.vibratoGain = null;
+          this.filterNode = null;
+          this.gainNode = null;
+          // }, 150);
+        }
+        this.isPlaying = false;
+      }
+
+      // Check if currently playing
+      getIsPlaying() {
+        return this.isPlaying;
+      }
+    }
 
     // generate scaleCheckboxes
     const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -486,9 +620,10 @@
     function initAudio() {
       if (!audioContext) {
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        synthesizer = new Synthesizer(audioContext);
+        synthesizer2 = new Synthesizer(audioContext); // Create second synth if needed
         console.log('Audio initialized');
       }
-
     }
 
     // Get frequency from Y position (continuous or snapped)
@@ -560,82 +695,20 @@
     // Start playing a note
     function startNote(freq) {
       initAudio();
-      stopNote();
-
-      // Create main gain node
-      gainNode = audioContext.createGain();
-      gainNode.gain.setValueAtTime(0, audioContext.currentTime);
-      gainNode.gain.linearRampToValueAtTime(0.15, audioContext.currentTime + 0.05);
-
-      // Create lowpass filter for warmth
-      filterNode = audioContext.createBiquadFilter();
-      filterNode.type = 'lowpass';
-      filterNode.frequency.setValueAtTime(2000, audioContext.currentTime);
-      filterNode.Q.setValueAtTime(1, audioContext.currentTime);
-
-      // Create vibrato LFO
-      vibratoOsc = audioContext.createOscillator();
-      // vibratoOsc.frequency.setValueAtTime(5, audioContext.currentTime);
-      vibratoOsc.frequency.setValueAtTime(0, audioContext.currentTime);
-      vibratoGain = audioContext.createGain();
-      vibratoGain.gain.setValueAtTime(3, audioContext.currentTime);
-
-      vibratoOsc.connect(vibratoGain);
-
-      // Create multiple detuned sawtooth oscillators for richness
-      // const detunes = [0, -8, 8, -15, 15];
-      const detunes = [0];
-      oscillators = detunes.map(detune => {
-        const osc = audioContext.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, audioContext.currentTime);
-        osc.detune.setValueAtTime(detune, audioContext.currentTime);
-
-        // const real1 = new Float32Array([0, 2, 40, 50, 80, 70, 60, 40, 30, 30, 25, 20, 10, 5]);
-        // const imag1 = new Float32Array(real1.length);
-        // const wave1 = audioContext.createPeriodicWave(real1, imag1, { disableNormalization: false });
-        // osc.setPeriodicWave(wave1);
-
-        vibratoGain.connect(osc.frequency);
-        osc.connect(filterNode);
-        osc.start();
-
-        return osc;
-      });
-
-      vibratoOsc.start();
-
-      filterNode.connect(gainNode);
-      gainNode.connect(audioContext.destination);
+      synthesizer.startNote(freq);
     }
 
     // Glide to a new frequency
     function glideToFreq(freq) {
-      if (oscillators.length > 0 && audioContext) {
-        oscillators.forEach(osc => {
-          osc.frequency.linearRampToValueAtTime(freq, audioContext.currentTime + 0.05);
-        });
+      if (synthesizer && synthesizer.getIsPlaying()) {
+        synthesizer.glideToFreq(freq);
       }
     }
 
     // Stop the note
     function stopNote() {
-      if (gainNode && audioContext) {
-        gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.1);
-
-        // setTimeout(() => {
-        oscillators.forEach(osc => {
-          try { osc.stop(); } catch (e) { }
-        });
-        if (vibratoOsc) {
-          try { vibratoOsc.stop(); } catch (e) { }
-        }
-        oscillators = [];
-        vibratoOsc = null;
-        vibratoGain = null;
-        filterNode = null;
-        gainNode = null;
-        // }, 150);
+      if (synthesizer) {
+        synthesizer.stopNote();
       }
     }
 
@@ -1073,34 +1146,35 @@
 
         // Note label
         ctx.fillStyle = isNear ? '#ff6b35' : '#888';
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(note.carnatic_name, canvas.width - padding + 2, y + 4);
+        // ctx.font = 'bold 12px monospace';
+        // ctx.textAlign = 'left';
+        // ctx.fillText(note.carnatic_name, canvas.width - padding + 2, y + 4);
 
-        if (note.carnatic_name == 'S' || note.carnatic_name == 'P') {
-          // draw line
-          ctx.strokeStyle = isNear ? '#ff6b35' : '#888';
-          ctx.lineWidth = note.carnatic_name == 'S' ? 1 : 0.5;
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(canvas.width, y);
-          ctx.stroke();
-        }
+        // if (note.carnatic_name == 'S' || note.carnatic_name == 'P') {
+        //   // draw line
+        //   ctx.strokeStyle = isNear ? '#ff6b35' : '#888';
+        //   ctx.lineWidth = note.carnatic_name == 'S' ? 1 : 0.5;
+        //   ctx.beginPath();
+        //   ctx.moveTo(0, y);
+        //   ctx.lineTo(canvas.width, y);
+        //   ctx.stroke();
+        // }
 
         // // Frequency label
         // ctx.font = '10px monospace';
         // ctx.textAlign = 'left';
         // ctx.fillText(`${note.freq.toFixed(2)}Hz`, stringX + 20, y + 4);
 
-        // Draw note labels (western) on left side of graph
-        ctx.fillStyle = isNear ? '#ff6b35' : '#888';
-        ctx.font = '10px monospace';
-        ctx.textAlign = 'right';
+        // // Draw note labels (western) on left side of graph
+        // ctx.fillStyle = isNear ? '#ff6b35' : '#888';
+        // ctx.font = '10px monospace';
+        // ctx.textAlign = 'right';
 
-        ctx.fillText(`${note.name}`, padding - 2, y + 3);
+        // ctx.fillText(`${note.name}`, padding - 2, y + 3);
 
         // Note lines across graph
-        ctx.strokeStyle = 'rgba(100, 100, 100, 0.1)';
+        // ctx.strokeStyle = 'rgba(100, 100, 100, 0.1)';
+        ctx.strokeStyle = isNear ? '#ff6b35' : '#666'
         ctx.beginPath();
         ctx.moveTo(padding, y);
         ctx.lineTo(width - padding, y);
@@ -1448,7 +1522,41 @@
     }
 
     animate();
-    initAudio(); 
+    initAudio();
+
+
+    // turn on snap to notes by default
+    snapToggle.checked = true;
+    snapToNotes = true;
+
+    // play constant drone at tonic frequency
+    // console.log(notes);
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    const tonics = shuffleArray(['G3', 'A3', 'B3', 'D4', 'E4']);
+
+    let tonicTime = 0;
+    for (const noteName of tonics) {
+      setTimeout(() => {
+        const tonicNote = notes.find(n => n.name === noteName);
+        if (tonicNote) {
+          synthesizer2.startNote(tonicNote.freq);
+          console.log('Playing tonic drone at', tonicNote.freq, 'Hz');
+        }
+      }, tonicTime);
+      tonicTime += 30 * 1000;
+    }
+    setTimeout(() => {
+      synthesizer2.stopNote();
+      console.log('Stopped tonic drone');
+    }, tonicTime);
   </script>
 </body>
 
